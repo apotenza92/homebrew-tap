@@ -1,13 +1,13 @@
 cask "simple-mac-fixes" do
-  version "0.3.0"
+  version "0.3.1"
 
   on_arm do
-    sha256 "fc33138bfcabbf6f12d642beef1ecc41419a7ebe29a1ef1c42c84abc96a1edb9"
+    sha256 "db88b73fc8cd99fdf1b372dffdfc7de51690b5f8b56453f21951bee0f6300870"
 
     url "https://github.com/apotenza92/simple-mac-fixes/releases/download/v#{version}/Simple-Mac-Fixes-v#{version}-macos-arm64.zip"
   end
   on_intel do
-    sha256 "39995194045892f86bc378bc292d52d14a946f2410915e206e71e5826bfcf7f5"
+    sha256 "ae8fe78413151cb4799d19320bfe7d12f2dd9a6b2c323226986d121cc13f4a3a"
 
     url "https://github.com/apotenza92/simple-mac-fixes/releases/download/v#{version}/Simple-Mac-Fixes-v#{version}-macos-x64.zip"
   end
