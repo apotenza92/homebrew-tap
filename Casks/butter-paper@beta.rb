@@ -1,13 +1,13 @@
 cask "butter-paper@beta" do
-  version "0.7.0"
+  version "0.7.1"
 
   on_arm do
-    sha256 "d5873451199bde2ff77c17666b5909e788035938b888a768265e9cfc26c2f9fc"
+    sha256 "33cc29615be5a27d280a653580832436226c076e1715455766078b353bd03a64"
 
     url "https://github.com/apotenza92/butter-paper/releases/download/v#{version}/Butter-Paper-Beta-macOS-arm64.zip"
   end
   on_intel do
-    sha256 "b98382261eb188974f441ee5b10f21cefe7d4ef43a431b26e4a0784cfeaa34a0"
+    sha256 "1a03afd320049b678774c5941aa4e2ba5018b0dfb72d43a674e18bac17e68fff"
 
     url "https://github.com/apotenza92/butter-paper/releases/download/v#{version}/Butter-Paper-Beta-macOS-x64.zip"
   end
