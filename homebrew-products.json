@@ -66,6 +66,19 @@
       "minimum_macos": "15.0",
       "stable_advances_beta": true
     },
+    "catcher": {
+      "repository": "apotenza92/catcher",
+      "workflow": ".github/workflows/release.yml",
+      "stable_cask": "catcher.rb",
+      "beta_cask": null,
+      "tag_patterns": {"stable": "^v[0-9]+\\.[0-9]+\\.[0-9]+$"},
+      "applications": {"stable": "Catcher.app"},
+      "bundle_identifiers": {"stable": "com.apotenza.InputRouter"},
+      "artifact_patterns": {"stable": "^Catcher-v[0-9].*-macos-(arm64|x64)\\.zip$"},
+      "architectures": ["arm64", "x64"],
+      "minimum_macos": "14.4",
+      "stable_advances_beta": false
+    },
     "simple-mac-fixes": {
       "repository": "apotenza92/simple-mac-fixes",
       "workflow": ".github/workflows/release.yml",

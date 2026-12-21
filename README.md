@@ -20,6 +20,7 @@ brew install --cask apotenza92/tap/<cask-name>
 ## Available examples
 
 ```bash
+brew install --cask apotenza92/tap/catcher
 brew install --cask apotenza92/tap/fraia
 brew install --cask apotenza92/tap/fraia@beta
 brew install --cask apotenza92/tap/facebook-messenger-desktop
@@ -55,7 +56,7 @@ brew uninstall --cask <cask-name>
 - Stable releases may advance both stable and beta casks when the source
   product's reviewed release contract permits it.
 - Use `@beta` tokens when a beta channel cask is available. Products with
-  `"beta_cask": null` in `homebrew-products.json` (Simple Mac Fixes) are
+  `"beta_cask": null` in `homebrew-products.json` (Catcher and Simple Mac Fixes) are
   stable only; beta tags are rejected for them.
 
 ### KeyControl release reconciliation

@@ -7,7 +7,7 @@ on:
       product:
         required: true
         type: choice
-        options: [butter-paper, caul, dockmint, facebook-messenger-desktop, fraia, simple-mac-fixes]
+        options: [butter-paper, catcher, caul, dockmint, facebook-messenger-desktop, fraia, simple-mac-fixes]
       channel:
         required: true
         type: choice
