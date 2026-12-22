@@ -1,13 +1,13 @@
 cask "facebook-messenger-desktop@beta" do
-  version "1.5.0-beta.2"
+  version "1.5.0-beta.3"
 
   on_arm do
-    sha256 "2ac4f59ea9129cf0497d3ebe52020421b944c91c79e1c81ff727a140ca169a07"
+    sha256 "8f2fb8c658bf02727f52d0dda3c910c6d36e58cac4eef2511ad10a47ca08fe61"
 
     url "https://github.com/apotenza92/facebook-messenger-desktop/releases/download/v#{version}/Messenger-Beta-macos-arm64.zip"
   end
   on_intel do
-    sha256 "3ab19c9ce116f5e8b26237cb135aadb5d8a71b47daede88bce3c43c367ea89f2"
+    sha256 "86c7732fd2620ce4585fef9e218f4c9c69fe34a8563c5af39234b93edd47d615"
 
     url "https://github.com/apotenza92/facebook-messenger-desktop/releases/download/v#{version}/Messenger-Beta-macos-x64.zip"
   end
