@@ -254,6 +254,26 @@ class PublicationContractTests(unittest.TestCase):
             {"name": "Homebrew stable (arm64)", "conclusion": "cancelled"},
         ]))
 
+    def test_messenger_recovery_requires_reproduced_bundle_and_native_validation(self):
+        run = dict(id=50967492692, run_attempt=1, status="completed", conclusion="failure")
+        digest = "b6ee5b66189894d3a01dea3a663d02b2e42aa8a4782778905a541ec4f696de86"
+        native = dict(name="Generate and validate Homebrew beta cask", conclusion="success")
+        failed = dict(name="Verify exact pre-published attested bundle", conclusion="failure")
+        jobs = [dict(name="Create Release", conclusion="success"),
+                dict(name="Prepare Homebrew publication (Beta)", conclusion="failure",
+                     steps=[native, failed])]
+        with patch.object(publication, "gh_json", return_value={"jobs": jobs}):
+            def allowed(bundle=digest):
+                return publication.source_run_is_publishable(
+                    "apotenza92/facebook-messenger-desktop", run, bundle)
+            self.assertTrue(allowed())
+            self.assertFalse(allowed("0" * 64))
+            native["conclusion"] = "skipped"
+            self.assertFalse(allowed())
+            native["conclusion"] = "success"
+            jobs[0]["conclusion"] = "failure"
+            self.assertFalse(allowed())
+
     def test_dockmint_recovers_only_from_post_release_homebrew_failures(self):
         run = {"id": 42, "status": "completed", "conclusion": "failure"}
         required = [

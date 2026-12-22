@@ -244,7 +244,7 @@ def download_public_artifact(url: str, destination: Path, attempts: int = 4) -> 
     ) from last_error
 
 
-def source_run_is_publishable(repository: str, workflow_run: dict) -> bool:
+def source_run_is_publishable(repository: str, workflow_run: dict, bundle_digest: str = "") -> bool:
     conclusion = workflow_run.get("conclusion")
     if conclusion in {None, "success"}:
         return True
@@ -266,6 +266,24 @@ def source_run_is_publishable(repository: str, workflow_run: dict) -> bool:
     )
     if standard_recovery:
         return True
+
+    # Messenger beta 3 passed native validation but Python 3.15 changed gzip
+    # defaults. Rebuilding from the public asset digests at level 9 reproduced
+    # this exact attested archive on Python 3.12, 3.14 and 3.15.
+    if repository == "apotenza92/facebook-messenger-desktop":
+        if (workflow_run["id"] != 50967492692 or workflow_run.get("run_attempt") != 1
+                or bundle_digest != "b6ee5b66189894d3a01dea3a663d02b2e42aa8a4782778905a541ec4f696de86"
+                or len(failed_jobs) != 1
+                or failed_jobs[0]["name"] != "Prepare Homebrew publication (Beta)"):
+            return False
+        steps = failed_jobs[0].get("steps", [])
+        return (
+            any(job["name"] == "Create Release" and job["conclusion"] == "success" for job in jobs)
+            and any(step["name"] == "Generate and validate Homebrew beta cask"
+                    and step["conclusion"] == "success" for step in steps)
+            and [step["name"] for step in steps if step["conclusion"] == "failure"]
+            == ["Verify exact pre-published attested bundle"]
+        )
 
     # Dockmint publishes only after all signed-package and native Sparkle gates
     # pass. Its tap work is deliberately downstream of that publication, so a
@@ -306,7 +324,7 @@ def source_run_is_publishable(repository: str, workflow_run: dict) -> bool:
     )
 
 
-def verify_public_state(entry: dict, manifest: dict, run_id: str, run_attempt: str) -> None:
+def verify_public_state(entry: dict, manifest: dict, run_id: str, run_attempt: str, bundle_digest: str = "") -> None:
     repository, tag, commit = entry["repository"], manifest["release_tag"], manifest["release_commit"]
     release = gh_json(f"repos/{repository}/releases/tags/{tag}")
     if release.get("draft") or bool(release.get("prerelease")) != (manifest["channel"] == "beta"):
@@ -326,7 +344,7 @@ def verify_public_state(entry: dict, manifest: dict, run_id: str, run_attempt: s
     if (str(workflow_run["run_attempt"]) != str(run_attempt) or workflow_run["head_sha"] != commit
             or workflow_run["event"] != "push" or workflow_run["path"] != entry["workflow"]
             or workflow_run["head_branch"] != tag or workflow_run["status"] not in {"in_progress", "completed"}
-            or not source_run_is_publishable(repository, workflow_run)):
+            or not source_run_is_publishable(repository, workflow_run, bundle_digest)):
         raise PublicationError("Source workflow provenance mismatch")
     assets = {asset["name"]: asset for asset in release["assets"]}
     for artifact in manifest["artifacts"]:
@@ -384,7 +402,7 @@ def command_validate(args: argparse.Namespace) -> dict:
         safe_extract(bundle, extracted)
         manifest, casks = validate_manifest(extracted, args.product, args.tag, args.commit, registry)
         if not args.offline:
-            verify_public_state(entry, manifest, args.run_id, args.run_attempt)
+            verify_public_state(entry, manifest, args.run_id, args.run_attempt, sha256(bundle))
         changed = apply_casks(extracted, casks, Path(args.casks_dir)) if args.apply else []
         return {"product": args.product, "tag": args.tag, "release_commit": args.commit,
                 "correlation": args.correlation, "casks": casks, "changed_casks": changed}
