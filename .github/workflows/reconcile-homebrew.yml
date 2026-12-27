@@ -3,7 +3,8 @@ name: Reconcile all Homebrew casks
 on:
   workflow_dispatch:
   schedule:
-    - cron: "19 3 * * *"
+    - cron: "19 3 * * 1-6"
+    - cron: "19 3 * * 0"  # Full native audit on Sundays.
 
 permissions:
   contents: read
@@ -30,4 +31,5 @@ jobs:
     with:
       product: ${{ matrix.product }}
       channel: ${{ matrix.channel }}
+      verify_noop: ${{ github.event_name == 'schedule' && github.event.schedule == '19 3 * * 1-6' }}
     secrets: inherit

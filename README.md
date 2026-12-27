@@ -72,3 +72,14 @@ Online audits retry only network/rate-limit failures, at most twice with 30/90
 second backoff. Response/rate-limit diagnostics omit request credentials and
 bodies. Checksums, signatures, attestations and ordinary version disagreements
 remain fatal. Failed retries leave casks unpublished and the job red.
+
+### Daily reconciliation
+
+Monday through Saturday, the scheduled all-product run verifies eligible
+bundles, attestations, provenance and public artifact bytes on Linux. It
+checks out main at the start of each resolver job and applies each bundle
+to a temporary copy. An exact byte match skips macOS only if remote main
+still points at that checkout after verification. Changes, a moving branch
+or an inconclusive head check route to the native publisher. Sundays (UTC)
+and manual runs perform native audits even for unchanged eligible releases.
+The ten-minute Simple Mac Fixes check keeps its separate version check.
