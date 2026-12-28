@@ -20,7 +20,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        product: [butter-paper, catcher, caul, dockmint, facebook-messenger-desktop, fraia, simple-mac-fixes]
+        product: [butter-paper, catcher, caul, dockmint, facebook-messenger-desktop, simple-mac-fixes]
         channel: [stable, beta]
         exclude:
           # Stable-only products.

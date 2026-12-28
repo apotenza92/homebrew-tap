@@ -21,8 +21,6 @@ brew install --cask apotenza92/tap/<cask-name>
 
 ```bash
 brew install --cask apotenza92/tap/catcher
-brew install --cask apotenza92/tap/fraia
-brew install --cask apotenza92/tap/fraia@beta
 brew install --cask apotenza92/tap/facebook-messenger-desktop
 brew install --cask apotenza92/tap/facebook-messenger-desktop@beta
 brew install --cask apotenza92/tap/simple-mac-fixes

@@ -21,11 +21,12 @@ class PublicationContractTests(unittest.TestCase):
     def setUp(self):
         self.registry = publication.load_registry()
 
-    def test_registry_owns_exactly_twelve_distinct_casks(self):
+    def test_registry_owns_exactly_ten_distinct_casks(self):
         products = self.registry["products"]
-        self.assertEqual(7, len(products))
+        self.assertEqual(6, len(products))
+        self.assertNotIn("fraia", products)
         casks = [entry[key] for entry in products.values() for key in ("stable_cask", "beta_cask") if entry[key]]
-        self.assertEqual(12, len(set(casks)))
+        self.assertEqual(10, len(set(casks)))
         self.assertEqual(["arm64"], products["caul"]["architectures"])
         self.assertEqual(["stable"], publication.product_channels(products["simple-mac-fixes"]))
 
@@ -226,7 +227,7 @@ class PublicationContractTests(unittest.TestCase):
         self.assertEqual("untouched", (current / "unrelated.rb").read_text())
 
     def test_failed_source_run_is_recoverable_only_after_public_verification(self):
-        repository = "apotenza92/fraia"
+        repository = "apotenza92/butter-paper"
         run = {"id": 42, "status": "completed", "conclusion": "failure"}
 
         def check(jobs):
