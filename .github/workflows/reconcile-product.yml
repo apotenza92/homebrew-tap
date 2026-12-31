@@ -5,6 +5,7 @@ on:
     inputs:
       product: {required: true, type: string}
       channel: {required: true, type: string}
+      verify_noop: {required: false, type: boolean, default: false}
       skip_current: {required: false, type: boolean, default: false}
 
 permissions:
@@ -16,7 +17,7 @@ jobs:
   resolve:
     runs-on: ubuntu-24.04
     outputs:
-      eligible: ${{ steps.release.outputs.eligible }}
+      eligible: ${{ steps.release.outputs.eligible == 'true' && steps.fresh.outputs.current != 'true' }}
       tag: ${{ steps.release.outputs.tag }}
       release_commit: ${{ steps.release.outputs.release_commit }}
       source_run_id: ${{ steps.release.outputs.source_run_id }}
@@ -24,10 +25,43 @@ jobs:
       correlation_id: ${{ steps.release.outputs.correlation_id }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ inputs.verify_noop && 'main' || '' }}
       - id: release
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/resolve_reconciliation.py --product '${{ inputs.product }}' --channel '${{ inputs.channel }}' ${{ inputs.skip_current && '--skip-current' || '' }}
+      - name: Verify exact bundle and compare against a disposable copy
+        id: proof
+        if: inputs.verify_noop && steps.release.outputs.eligible == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRODUCT: ${{ inputs.product }}
+          TAG: ${{ steps.release.outputs.tag }}
+          COMMIT: ${{ steps.release.outputs.release_commit }}
+          SOURCE_ID: ${{ steps.release.outputs.source_run_id }}
+          ATTEMPT: ${{ steps.release.outputs.source_run_attempt }}
+          CORRELATION: ${{ steps.release.outputs.correlation_id }}
+        run: |
+          set -euo pipefail
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          cp -R Casks "$temp/Casks"
+          python3 scripts/homebrew_publication.py --product "$PRODUCT" --tag "$TAG" \
+            --commit "$COMMIT" --run-id "$SOURCE_ID" --run-attempt "$ATTEMPT" \
+            --correlation "$CORRELATION" --apply --casks-dir "$temp/Casks"
+      - name: Confirm main still matches the verified checkout
+        id: fresh
+        if: steps.proof.outputs.changed == 'false'
+        run: |
+          set -euo pipefail
+          checked="$(git rev-parse HEAD)"
+          if remote="$(git ls-remote --exit-code origin refs/heads/main)" && [[ "$remote" == "$checked"$'\t'refs/heads/main ]]; then
+            echo 'current=true' >> "$GITHUB_OUTPUT"
+            echo 'Verified public release and matching cask bytes on current main.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'Could not confirm main is unchanged. Running the native publisher.' >> "$GITHUB_STEP_SUMMARY"
+          fi
       - if: steps.release.outputs.eligible != 'true'
         run: echo 'No bundle-backed eligible release exists yet; reconciliation is healthy and has nothing to publish.' >> "$GITHUB_STEP_SUMMARY"
 

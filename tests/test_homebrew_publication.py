@@ -3,6 +3,8 @@ import io
 import json
 import os
 import sys
+import subprocess
+import textwrap
 import tarfile
 import tempfile
 import unittest
@@ -362,11 +364,76 @@ class PublicationContractTests(unittest.TestCase):
 
     def test_daily_reconciliation_covers_all_products_and_is_fail_open_per_item(self):
         workflow = (ROOT / ".github/workflows/reconcile-homebrew.yml").read_text()
-        self.assertIn('cron: "19 3 * * *"', workflow)
+        self.assertIn('cron: "19 3 * * 1-6"', workflow)
+        self.assertIn('cron: "19 3 * * 0"', workflow)
+        self.assertIn("github.event_name == 'schedule' && github.event.schedule == '19 3 * * 1-6'", workflow)
         self.assertIn("fail-fast: false", workflow)
         self.assertIn("max-parallel: 1", workflow)
         for product in self.registry["products"]:
             self.assertIn(product, workflow)
+
+    def test_stale_or_unavailable_main_routes_to_native_publication(self):
+        workflow = (ROOT / ".github/workflows/reconcile-product.yml").read_text()
+        self.assertIn("ref: ${{ inputs.verify_noop && 'main' || '' }}", workflow)
+        self.assertIn("steps.release.outputs.eligible == 'true' && steps.fresh.outputs.current != 'true'", workflow)
+        self.assertIn("if: needs.resolve.outputs.eligible == 'true'", workflow)
+        self.assertIn("if: inputs.verify_noop && steps.release.outputs.eligible == 'true'", workflow)
+        fresh = workflow.split("        id: fresh\n", 1)[1].split("\n      - ", 1)[0]
+        self.assertIn("if: steps.proof.outputs.changed == 'false'", fresh)
+        script = textwrap.dedent(fresh.split("        run: |\n", 1)[1])
+        stub = r"""
+        git() {
+          case "$*" in
+            'rev-parse HEAD') echo "$LOCAL_SHA" ;;
+            'ls-remote --exit-code origin refs/heads/main')
+              [[ -n "$REMOTE_SHA" ]] || return 2
+              printf '%s\trefs/heads/main\n' "$REMOTE_SHA" ;;
+            *) exit 3 ;;
+          esac
+        }
+        """
+        for remote, expected in [("a" * 40, "current=true"), ("b" * 40, ""), ("", "")]:
+            with self.subTest(remote=remote), tempfile.TemporaryDirectory() as temp:
+                output = Path(temp) / "output"
+                output.touch()
+                env = dict(os.environ, LOCAL_SHA="a" * 40, REMOTE_SHA=remote,
+                           GITHUB_OUTPUT=str(output), GITHUB_STEP_SUMMARY=str(Path(temp) / "summary"))
+                subprocess.run(["bash", "-c", stub + script], env=env, check=True)
+                self.assertEqual(expected, output.read_text().strip())
+
+    def test_exact_noop_proof_detects_same_version_drift_without_modifying_checkout(self):
+        temporary, root = self.build_stable_only_bundle()
+        self.addCleanup(temporary.cleanup)
+        archive = root / "test.tar.gz"
+        with tarfile.open(archive, "w:gz") as bundle:
+            for name in ("manifest.json", "Casks", "SHA256SUMS"):
+                bundle.add(root / name, arcname=name)
+        copy = root / "copy"
+        copy.mkdir()
+        source = root / "Casks" / "simple-mac-fixes.rb"
+        original = source.read_bytes()
+        (copy / source.name).write_bytes(original + b"# same-version drift\n")
+        argv = ["homebrew_publication.py", "--product", "simple-mac-fixes",
+                "--tag", "v0.0.4", "--commit", "a" * 40, "--run-id", "12",
+                "--run-attempt", "1", "--correlation", "reconcile:test:12:1",
+                "--bundle", str(archive), "--apply", "--casks-dir", str(copy)]
+        output = root / "github-output"
+        with patch.object(sys, "argv", argv), patch.dict(os.environ, {"GITHUB_OUTPUT": str(output)}), \
+             patch.object(publication, "verify_attestation") as attest, \
+             patch.object(publication, "verify_public_state") as verify, redirect_stdout(io.StringIO()):
+            publication.main()
+            self.assertIn("changed=true", output.read_text().splitlines())
+            output.unlink()
+            publication.main()
+            self.assertIn("changed=false", output.read_text().splitlines())
+            self.assertEqual(2, attest.call_count)
+            self.assertEqual(2, verify.call_count)
+            output.unlink()
+            verify.side_effect = publication.PublicationError("digest mismatch")
+            with self.assertRaises(publication.PublicationError):
+                publication.main()
+            self.assertFalse(output.exists())
+        self.assertEqual(original, source.read_bytes())
 
     def test_reconciliation_treats_failed_source_release_as_healthy_noop(self):
         commit = "a" * 40
