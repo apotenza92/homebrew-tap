@@ -1,13 +1,13 @@
 cask "catcher" do
-  version "0.0.4"
+  version "0.0.5"
 
   on_arm do
-    sha256 "6d26715d24e74ab20a1f74185c64d6906dbc8b4a23d616732bf49028c8875ad5"
+    sha256 "192d1759c38be1fc4cbe4d2c34a82a77b4004474c7999d243c19b5cba9495798"
 
     url "https://github.com/apotenza92/catcher/releases/download/v#{version}/Catcher-v#{version}-macos-arm64.zip"
   end
   on_intel do
-    sha256 "b43b7c998da67f9302d7ed7d1d557c69a033a5d9d3f8cd5883920a1e28fb0051"
+    sha256 "f2e1efe5aa631934517099419ecc81bf5618d3d71ed9d664eb8bc15cfc199029"
 
     url "https://github.com/apotenza92/catcher/releases/download/v#{version}/Catcher-v#{version}-macos-x64.zip"
   end
