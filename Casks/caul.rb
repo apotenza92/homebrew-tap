@@ -1,8 +1,8 @@
 cask "caul" do
-  version "0.1.75"
+  version "0.1.83"
 
   on_arm do
-    sha256 "0bb62a6a6aaf6fceec7aa242f6e368967252171d812863d0d2cc0e29bf25e5c2"
+    sha256 "d6d6f18796f68bf3cfd42eb1064a29b547442dd5f0614ad6201027983e8c9aba"
 
     url "https://github.com/apotenza92/caul/releases/download/v#{version}/Caul-macos-arm64.zip"
   end

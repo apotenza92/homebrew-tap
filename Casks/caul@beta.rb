@@ -1,8 +1,8 @@
 cask "caul@beta" do
-  version "0.1.75"
+  version "0.1.83"
 
   on_arm do
-    sha256 "8e7f6479514f7bb38877908d8c4843dc0634239b66b5f472a2cab7f0d2114ba5"
+    sha256 "20af7fa27c458512b5549ddc4b069a7721d682531fe3b69c30528a5927fb8990"
 
     url "https://github.com/apotenza92/caul/releases/download/v#{version}/Caul-Beta-macos-arm64.zip"
   end
@@ -12,8 +12,8 @@ cask "caul@beta" do
   homepage "https://github.com/apotenza92/caul"
 
   livecheck do
-    url "https://api.github.com/repos/apotenza92/caul/releases"
-    strategy :json do |json|
+    url :url
+    strategy :github_releases do |json|
       json
         .reject { |release| release["draft"] }
         .map { |release| release["tag_name"].delete_prefix("v") }
